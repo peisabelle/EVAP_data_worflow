@@ -250,7 +250,7 @@ def get_correction_coeff(df, gas_analyzer_info, iStation, temperature_bounds=(-3
     # quality checks and the regression. If not, do not perform the correction.
     required = {
         'diag_irga',
-        'air_temp_IRGASON',
+        'air_temp_IRGASON107probe',
         'H2O_density_IRGASON'}
     if not required.issubset(df.columns):
         corr_factors = pd.DataFrame(index=df.index, columns=['a','b'])
@@ -272,13 +272,13 @@ def get_correction_coeff(df, gas_analyzer_info, iStation, temperature_bounds=(-3
 
         # Keep data of interest (cold temperature, no NaN)
         low_temp, high_temp = temperature_bounds
-        id_temperature = (s['air_temp_IRGASON'] >= low_temp) & (s['air_temp_IRGASON'] <= high_temp)
+        id_temperature = (s['air_temp_IRGASON107probe'] >= low_temp) & (s['air_temp_IRGASON107probe'] <= high_temp)
         id_density = ~np.isnan(s['H2O_density_IRGASON'])
 
         # Keep data that are not obviously wrong (discard data that are
         # more than 5g/m3 away from their theoretical min/max)
         id_plausible_density = (
-            (s['H2O_density_IRGASON'] < 1.25*absolute_humidity(s['air_temp_IRGASON'], 100))
+            (s['H2O_density_IRGASON'] < 1.25*absolute_humidity(s['air_temp_IRGASON107probe'], 100))
             & (s['H2O_density_IRGASON'] > -2.5 )
             )
 
@@ -296,7 +296,7 @@ def get_correction_coeff(df, gas_analyzer_info, iStation, temperature_bounds=(-3
         # Check if sample is populated enough to perform a regression
         # Cut the temperature data into 1°C bins
         cut = pd.cut(
-            s.loc[id_valid,'air_temp_IRGASON'],
+            s.loc[id_valid,'air_temp_IRGASON107probe'],
             np.arange(low_temp,high_temp,1))
 
         # Check if at least 10 bins have 20 points
@@ -309,11 +309,11 @@ def get_correction_coeff(df, gas_analyzer_info, iStation, temperature_bounds=(-3
             # Perform quantile regression
 
             # Absolute humidity corresponding to 99% relative humidity (close to saturation)
-            q_sat = absolute_humidity(s.loc[id_valid, 'air_temp_IRGASON'], 99.0)
+            q_sat = absolute_humidity(s.loc[id_valid, 'air_temp_IRGASON107probe'], 99.0)
             # Distance between IRGASON density and saturation
             r = q_sat - s.loc[id_valid, 'H2O_density_IRGASON']
 
-            X = sm.add_constant(s.loc[id_valid, 'air_temp_IRGASON'])
+            X = sm.add_constant(s.loc[id_valid, 'air_temp_IRGASON107probe'])
             mod = sm.QuantReg(r, X)
             res = mod.fit(q=0.02)
             b, a = res.params
